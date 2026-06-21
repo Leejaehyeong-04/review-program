@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1667c2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="복습 캘린더">
+  <title>복습 캘린더</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <p class="eyebrow">오프라인 MVP</p>
+      <h1>복습 캘린더</h1>
+    </div>
+    <div class="header-actions">
+      <button id="installButton" class="install-button" hidden>설치</button>
+      <div class="sync-pill" id="storageStatus">로컬 저장 활성화</div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="calendar-panel" aria-label="복습 캘린더">
+      <div class="toolbar">
+        <button class="icon-button" id="prevMonth" title="이전 달">‹</button>
+        <h2 id="monthLabel"></h2>
+        <button class="icon-button" id="nextMonth" title="다음 달">›</button>
+      </div>
+      <div class="filters">
+        <label>
+          단원
+          <select id="unitFilter"></select>
+        </label>
+        <label>
+          상태
+          <select id="statusFilter">
+            <option value="all">전체</option>
+            <option value="pending">미완료만</option>
+            <option value="done">완료만</option>
+          </select>
+        </label>
+        <label>
+          기간 시작
+          <input id="fromFilter" type="date">
+        </label>
+        <label>
+          기간 끝
+          <input id="toFilter" type="date">
+        </label>
+      </div>
+      <div class="weekday-row">
+        <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+      </div>
+      <div class="calendar-grid" id="calendarGrid"></div>
+    </section>
+
+    <aside class="todo-panel" aria-label="날짜별 복습 목록">
+      <div class="panel-title">
+        <div>
+          <p class="eyebrow">선택 날짜</p>
+          <h2 id="selectedDateLabel"></h2>
+        </div>
+        <button id="todayButton">오늘</button>
+      </div>
+      <div id="todoList" class="todo-list"></div>
+    </aside>
+
+    <section class="editor-panel" aria-label="학습 정리 입력">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="new">새 개념</button>
+        <button class="tab" data-tab="library">정리 페이지</button>
+      </div>
+
+      <form id="conceptForm" class="tab-pane active" data-pane="new">
+        <div class="form-grid">
+          <label>과목<input required name="subject" placeholder="예: 수학"></label>
+          <label>단원<input required name="unit" placeholder="예: 미적분학"></label>
+          <label>목차<input required name="topic" placeholder="예: 도함수"></label>
+          <label>핵심 키워드<input required name="keyword" placeholder="예: 도함수의 정의"></label>
+        </div>
+        <label>세부 키워드<textarea name="detailKeywords" placeholder="쉼표로 구분: 평균변화율, 극한, 순간변화율"></textarea></label>
+        <label>개념 설명<textarea name="explanation" placeholder="정리 페이지에 남길 설명"></textarea></label>
+        <label>예시 / 적용 상황<textarea name="example" placeholder="대표 예시나 적용 상황"></textarea></label>
+        <label>헷갈리는 지점<textarea name="confusing" placeholder="헷갈렸던 부분"></textarea></label>
+        <label>나만의 한 줄 요약<input name="summary" placeholder="짧게 기억할 문장"></label>
+        <label>복습용 질문<textarea name="questions" placeholder="스스로 답해볼 질문"></textarea></label>
+        <label>사진 첨부<input id="imageInput" type="file" accept="image/*" multiple></label>
+        <div class="image-preview" id="imagePreview"></div>
+        <button class="primary" type="submit">개념 저장 및 복습 일정 생성</button>
+      </form>
+
+      <div class="tab-pane" data-pane="library">
+        <div class="library-layout">
+          <div class="concept-list" id="conceptList"></div>
+          <article class="note-view" id="noteView">
+            <p class="empty">왼쪽에서 정리 페이지를 선택하세요.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="reviewDialog">
+    <form method="dialog" class="dialog-body">
+      <button class="close-button" value="cancel" title="닫기">×</button>
+      <p class="eyebrow" id="dialogPath"></p>
+      <h2 id="dialogTitle"></h2>
+      <div class="dialog-actions">
+        <button type="button" id="showHints">세부 키워드 보기</button>
+        <button type="button" id="openNote">정리 페이지 열기</button>
+      </div>
+      <div id="hintBox" class="hint-box hidden"></div>
+      <label>복습 메모<textarea id="reviewMemo" placeholder="복습 중 떠오른 생각이나 보완할 점"></textarea></label>
+      <label>틀린 문제 / 헷갈린 개념<textarea id="reviewIssues" placeholder="틀린 문제 번호, 다시 볼 개념 등"></textarea></label>
+      <label>
+        이해도
+        <select id="ratingSelect">
+          <option value="relearn">재학습 필요</option>
+          <option value="unstable">불안정함</option>
+          <option value="understood">대체로 이해</option>
+          <option value="mastered">확실히 숙지</option>
+        </select>
+      </label>
+      <button class="primary" id="completeTopic" type="button">목차 복습 완료</button>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
